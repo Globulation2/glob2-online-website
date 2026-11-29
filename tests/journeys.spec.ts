@@ -131,7 +131,6 @@ test('new player can understand the game and reach a practical first session',as
  for(const role of ['Workers','Explorers','Warriors']) await expect(page.getByRole('heading',{name:role,exact:true})).toBeVisible();
  await page.goto('/downloads/');
  await expect(page.getByRole('link',{name:'Play in browser',exact:false}).first()).toHaveAttribute('href','https://app.glob2.online/play/');
- await page.locator('.direct-downloads > summary').click();
  await expect(page.getByRole('link',{name:'Check releases',exact:false})).toHaveAttribute('href','https://github.com/Globulation2/glob2/releases');
 });
 

@@ -10,10 +10,11 @@ interface Props {
   locale: Locale;
   packages: DownloadPackage[];
   version: string;
-  releaseNotesUrl: string;
+  description: string;
   installationHelp: string;
+  store?: {name: string; url: string};
 }
-const { locale, packages, version, releaseNotesUrl, installationHelp } = Astro.props;
+const { locale, packages, version, description, installationHelp, store } = Astro.props;
 const english = (label: string) => englishLabel(locale, label);
 const packagingIssue = 'https://github.com/Globulation2/glob2/issues/1311';
 const presentation: Record<string, {heading: string; description: string; action: string}> = {
@@ -30,20 +31,34 @@ const distros = [
   {name: 'openSUSE', logo: 'opensuse.svg', url: 'https://www.opensuse.org/'},
   {name: 'Ubuntu', logo: 'ubuntu.png', url: 'https://ubuntu.com/'},
 ];
+const featured = packages.filter(pkg => pkg.format === 'flatpak');
+const otherFormats = packages.filter(pkg => pkg.format !== 'flatpak');
+const distroVersion = [...new Set([linuxDebVersion, tumbleweedDownload.version, archDownload.version])].join(' / ');
+const distroIsOlder = [linuxDebVersion, tumbleweedDownload.version, archDownload.version].some(item => item !== version);
 const codeLiterals = ['sudo snap install --dangerous ./PACKAGE.snap', 'INSTALL.txt'];
 const installationParts = installationHelp.split(/(sudo snap install --dangerous \.\/PACKAGE\.snap|INSTALL\.txt)/);
 ---
-<section id="linux" class="linux-downloads section-space" aria-labelledby="linux-heading">
+<section id="linux" class="linux-downloads section-space" data-platform="linux" aria-labelledby="linux-heading">
   <h2 id="linux-heading">Linux</h2>
-  <p class="release-line">
-    {translate(locale, 'downloads.release', {version})}
-    <span aria-hidden="true">·</span>
-    <a href={releaseNotesUrl}>{translate(locale, 'downloads.releaseNotes')} ↗</a>
-  </p>
-  {packages.length > 0 ? <>
+  <p class="linux-intro">{description}</p>
+  {packages.length > 0 || store ? <ul class="linux-package-grid linux-featured">
+    {featured.map(pkg => <li class="card linux-package">
+      <PackageDownload {locale} {pkg} {version} platformTitle="Linux" primary
+        heading={presentation[pkg.format]?.heading}
+        description={presentation[pkg.format]?.description}
+        action={presentation[pkg.format]?.action} />
+    </li>)}
+    {store && <li class="card linux-package">
+      <h3 lang="en" dir="ltr">{store.name}</h3>
+      <p class="package-description" lang="en" dir="ltr">{english('Install and update automatically with snapd.')}</p>
+      <a class="btn primary" href={store.url}>{store.name} ↗</a>
+    </li>}
+  </ul> : <p>{translate(locale, 'downloads.unavailable', {platform:'Linux'})}</p>}
+  {otherFormats.length > 0 && <details class="linux-more" id="linux-other-formats">
+    <summary lang="en">{english('Other Linux formats')} · {otherFormats.map(pkg => presentation[pkg.format]?.heading ?? pkg.format).join(', ')}</summary>
     <ul class="linux-package-grid">
-      {packages.map(pkg => <li class="card linux-package">
-        <PackageDownload {locale} {pkg} {version} platformTitle="Linux" primary={pkg.format === 'flatpak'}
+      {otherFormats.map(pkg => <li class="card linux-package">
+        <PackageDownload {locale} {pkg} {version} platformTitle="Linux"
           heading={presentation[pkg.format]?.heading}
           description={presentation[pkg.format]?.description}
           action={presentation[pkg.format]?.action} />
@@ -53,7 +68,10 @@ const installationParts = installationHelp.split(/(sudo snap install --dangerous
       <summary>{translate(locale, 'downloads.install', {platform:'Linux'})}</summary>
       <p>{installationParts.map(part => codeLiterals.includes(part) ? <code dir="ltr">{part}</code> : part)}</p>
     </details>
-  </> : <p>{translate(locale, 'downloads.unavailable', {platform:'Linux'})}</p>}
+  </details>}
+  <details class="linux-more" id="linux-distro-packages" lang="en" dir="ltr">
+    <summary>Debian, Ubuntu, openSUSE and Arch packages · {distroIsOlder ? `older release ${distroVersion}` : distroVersion}</summary>
+    {distroIsOlder && <p class="older-note">These native packages are still Globulation 2 {distroVersion}, older than the current {version} release. Use Flatpak or the Snap Store for the latest version.</p>}
   <section class="manual-packages" lang="en" dir="ltr" aria-labelledby="manual-debs-heading">
     <h3 id="manual-debs-heading">Manual .deb installation</h3>
     <p>Globulation 2 {linuxDebVersion} packaged by the Globulation 2 project. Download both files for your distro and architecture.</p>
@@ -109,6 +127,7 @@ const installationParts = installationHelp.split(/(sudo snap install --dangerous
       <dl><dt>Package SHA-256</dt><dd><code>{archDownload.sha256}</code></dd></dl>
     </details>
   </section>
+  </details>
   <div class="repository-status" lang="en" dir="ltr">
     <h3>Distribution repositories</h3>
     <p>Work is underway to bring current releases to these distribution repositories.</p>
@@ -125,8 +144,16 @@ const installationParts = installationHelp.split(/(sudo snap install --dangerous
   </div>
 </section>
 <style>
+  .linux-downloads {scroll-margin-top:var(--sp-6);}
   .linux-downloads h2 {margin:0;}
-  .release-line {display:flex;flex-wrap:wrap;gap:var(--sp-2);color:var(--ink-2);margin:var(--sp-2) 0 var(--sp-5);}
+  .linux-intro {color:var(--ink-2);margin:var(--sp-2) 0 var(--sp-4);}
+  .linux-featured h3 {font-size:1.15rem;margin:0;}
+  .linux-featured .package-description {margin:var(--sp-3) 0;}
+  .linux-more {margin-top:var(--sp-4);border-top:1px solid var(--line);padding-top:var(--sp-2);}
+  .linux-more > summary {cursor:pointer;min-height:var(--target);padding:var(--sp-2) 0;font-weight:700;text-decoration:underline;text-underline-offset:3px;}
+  .linux-more > .linux-package-grid {margin-top:var(--sp-3);}
+  .older-note {margin:var(--sp-2) 0 0;color:var(--ink-2);}
+  .linux-featured .btn {white-space:normal;}
   .linux-package-grid {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,15rem),1fr));gap:var(--sp-4);margin:0;padding:0;list-style:none;}
   .linux-package {min-width:0;overflow-wrap:anywhere;}
   .download-help {margin-top:var(--sp-3);}
