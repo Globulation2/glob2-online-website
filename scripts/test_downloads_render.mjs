@@ -25,9 +25,11 @@ try {
     const page = await browser.newPage({viewport: {width, height: 1000}, colorScheme, javaScriptEnabled: false});
     await page.goto('http://127.0.0.1:4323/downloads/');
     assert.equal(await page.locator(`a[href*="/releases/download/${manifest.tag}/"]`).count(), 12);
-    assert.equal(await page.locator('a[href^="https://play.google.com/"]').count(), 1);
-    assert.equal(await page.locator('a[href^="https://apps.apple.com/"]').count(), 1);
-    await page.locator('.direct-downloads > summary').click();
+    // Each store appears once in its platform card; the hero repeats it only as the hidden device recommendation.
+    assert.equal(await page.locator('.download-platform a[href^="https://play.google.com/"]').count(), 1);
+    assert.equal(await page.locator('.download-platform a[href^="https://apps.apple.com/"]').count(), 1);
+    assert.equal(await page.locator('[data-recommend="android"]').getAttribute('href'), await page.locator('#android a[href^="https://play.google.com/"]').getAttribute('href'));
+    for (const summary of await page.locator('.direct-files > summary').all()) await summary.click();
     const flatpak = manifest.packages.find(pkg => pkg.format === 'flatpak');
     const help = page.locator('.download-flatpak');
     assert.equal(await help.count(), 1);
@@ -42,7 +44,7 @@ try {
     const accessibleContext = await browser.newContext({viewport:{width,height:1000},colorScheme});
     const accessible = await accessibleContext.newPage();
     await accessible.goto('http://127.0.0.1:4323/downloads/');
-    await accessible.locator('.direct-downloads > summary').click();
+    for (const summary of await accessible.locator('.direct-files > summary').all()) await summary.click();
     await accessible.locator('.download-flatpak summary').click();
     assert.equal(await accessible.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
     assert.deepEqual((await new AxeBuilder({page:accessible}).withTags(['wcag2a','wcag2aa','wcag21aa','wcag22aa']).analyze()).violations, []);
@@ -60,7 +62,8 @@ try {
   const page = await withdrawalBrowser.newPage(); await page.goto('http://127.0.0.1:4323/downloads/');
   assert.equal(await page.locator(`a[href*="/releases/download/${manifest.tag}/"]`).count(), 11);
   assert.equal(await page.locator('a[href^="https://apps.apple.com/"]').count(), 0);
-  assert.equal(await page.locator('a[href*="hl=en"]').count(), 1);
+  assert.equal(await page.locator('.download-platform a[href*="hl=en"]').count(), 1);
+  assert.equal(await page.locator('[data-recommend="ios"]').getAttribute('href'), '#ios');
  } finally {await withdrawalBrowser.close();}
  console.log(`Populated downloads: 18 browser/theme/viewport checks passed; fixture: ${directory}`);
 } finally {server.kill();}
