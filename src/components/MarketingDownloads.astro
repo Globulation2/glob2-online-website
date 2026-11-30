@@ -114,7 +114,7 @@ const chips = groups.flatMap(group => group.platforms.map(id => ({id, title: id 
                     <span>{formats.join(', ')}{macArchitectures.length > 0 && ` · ${macArchitectures.join(', ')}`}</span>
                   </span>
                 </summary>
-                <p class="platform-description">{platform.id === 'android' ? t('downloads.apk') : platform.description}</p>
+                {id !== 'macos' && <p class="platform-description">{id === 'android' ? t('downloads.apk') : platform.description}</p>}
                 <ul class="download-packages">
                   {packages.map(pkg => <li>
                     <PackageDownload {locale} {pkg} version={manifest.version} platformTitle={platform.title} compact />

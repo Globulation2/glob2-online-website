@@ -93,6 +93,9 @@ test('opening a desktop disclosure keeps the neighboring control in place', asyn
   expect(await top(mac)).toBeCloseTo(macTop);
   await mac.click();
   await expect(page.locator('#windows .direct-files')).toHaveAttribute('open', '');
+  await expect(page.locator('#macos').getByRole('link', {name: /Download for Apple Silicon/})).toBeVisible();
+  await expect(page.locator('#macos').getByRole('link', {name: /Download for Intel/})).toBeVisible();
+  await expect(page.locator('#macos')).not.toContainText('About This Mac');
   expect(await top(windows)).toBeCloseTo(windowsTop);
   await windows.click();
   await expect(page.locator('#macos .direct-files')).toHaveAttribute('open', '');
