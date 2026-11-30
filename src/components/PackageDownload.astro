@@ -11,9 +11,10 @@ interface Props {
   heading?: string;
   description?: string;
   action?: string;
+  compact?: boolean;
 }
 
-const { locale, pkg, version, platformTitle, primary, heading, description, action } = Astro.props;
+const { locale, pkg, version, platformTitle, primary, heading, description, action, compact } = Astro.props;
 const t = (key: Parameters<typeof translate>[1], params: Record<string, string | number> = {}) =>
   translate(locale, key, params);
 const format = t(`format.${pkg.format.replace('.', '_')}` as Parameters<typeof translate>[1]);
@@ -24,41 +25,52 @@ const size = `${(pkg.sizeBytes / 1024 / 1024).toFixed(1)} MiB`;
 const requirements = t('downloads.requires', {os:'{os}'}).split('{os}');
 const dependencies = t('downloads.dependencies', {dependencies:'{dependencies}'}).split('{dependencies}');
 const setupSentence = t('downloads.flatpakSetupSentence', {setup:'{setup}'}).split('{setup}');
+const packageName = pkg.platform === 'macos' && compact ? architecture : `${format} · ${architecture}`;
+const packageAction = t('downloads.package', {platform:platformTitle, format, architecture});
+const shortFormats: Record<string, string> = {exe: 'installer', zip: 'portable ZIP'};
+const compactAction = locale === 'en' && compact && (
+  pkg.platform === 'macos' ? `Download for ${architecture}`
+    : `Download ${shortFormats[pkg.format] ?? format}`
+);
+const checksumLabel = compact && locale === 'en' ? 'SHA-256 checksum' : 'SHA-256';
 ---
-<h3 class:list={[heading && 'named-package']} lang={heading ? 'en' : undefined} dir={heading ? 'ltr' : undefined}>
-  {heading ?? `${format} · ${architecture}`}
-</h3>
-{description && <p class="package-description" lang="en" dir="ltr">{description}</p>}
-<p class="download-meta">
-  {heading ? <>{architecture} · <bdi dir="ltr">{size}</bdi></> : t('downloads.version', {version, size})}<br />
-  {requirements[0]}<bdi dir="ltr" lang="en">{pkg.minimumOs}</bdi>{requirements[1]}
-</p>
-<a class={primary ? 'btn primary' : 'text-link'} href={pkg.url} lang={action ? 'en' : undefined} dir={action ? 'ltr' : undefined}>
-  {action ?? t('downloads.package', {platform:platformTitle, format, architecture})} ↗
-</a>
-{pkg.dependencies?.length ? <p class="download-meta">{dependencies[0]}<bdi dir="ltr" lang="en">{pkg.dependencies.join(', ')}</bdi>{dependencies[1]}</p> : null}
-{pkg.format === 'flatpak' && <details class="download-help download-flatpak">
-  <summary>{t('downloads.flatpakTitle')}</summary>
-  <ol>
-    <li>{setupSentence.map((part, index) => <>{index > 0 && <a href="https://flatpak.org/setup/">{t('downloads.flatpakSetup')} ↗</a>}{part}</>)}</li>
-    <li>{t('downloads.flatpakTerminal')}
-      <pre><code dir="ltr">{`flatpak install --user ./${pkg.filename}\nflatpak run --user org.globulation2.Globulation2`}</code></pre>
-    </li>
-  </ol>
-  <p>{t('downloads.flatpakRuntime')}</p>
-  <p>{t('downloads.flatpakUpdate')}</p>
-</details>}
-<details class="download-checksum">
-  <summary aria-label={heading ? `SHA-256 · ${heading} · ${architecture}` : undefined}>SHA-256{!heading && ` · ${format} · ${architecture}`}</summary>
-  <code dir="ltr">{pkg.sha256}</code>
-</details>
+<div class:list={{'compact-package': compact}}>
+  <h4 class:list={[heading && 'named-package']} lang={heading ? 'en' : undefined} dir={heading ? 'ltr' : undefined}>
+    {heading ?? packageName}
+  </h4>
+  {description && <p class="package-description" lang="en" dir="ltr">{description}</p>}
+  <a class={primary ? 'btn primary' : compact ? 'btn secondary' : 'text-link'} href={pkg.url} lang={action ? 'en' : undefined} dir={action ? 'ltr' : undefined}
+    aria-label={compactAction ? `${compactAction} · ${platformTitle} · ${format} · ${architecture}` : undefined}>
+    {action ?? (compactAction || packageAction)} ↗
+  </a>
+  <p class="download-meta">
+    {heading ? <>{architecture} · <bdi dir="ltr">{size}</bdi></> : t('downloads.version', {version, size})}<br />
+    {requirements[0]}<bdi dir="ltr" lang="en">{pkg.minimumOs}</bdi>{requirements[1]}
+  </p>
+  {pkg.dependencies?.length ? <p class="download-meta">{dependencies[0]}<bdi dir="ltr" lang="en">{pkg.dependencies.join(', ')}</bdi>{dependencies[1]}</p> : null}
+  {pkg.format === 'flatpak' && <details class="download-help download-flatpak">
+    <summary>{t('downloads.flatpakTitle')}</summary>
+    <ol>
+      <li>{setupSentence.map((part, index) => <>{index > 0 && <a href="https://flatpak.org/setup/">{t('downloads.flatpakSetup')} ↗</a>}{part}</>)}</li>
+      <li>{t('downloads.flatpakTerminal')}
+        <pre><code dir="ltr">{`flatpak install --user ./${pkg.filename}\nflatpak run --user org.globulation2.Globulation2`}</code></pre>
+      </li>
+    </ol>
+    <p>{t('downloads.flatpakRuntime')}</p>
+    <p>{t('downloads.flatpakUpdate')}</p>
+  </details>}
+  <details class="download-checksum">
+    <summary aria-label={compact || heading ? `${checksumLabel} · ${heading ?? format} · ${architecture}` : undefined}>{checksumLabel}{!compact && !heading && ` · ${format} · ${architecture}`}</summary>
+    <code dir="ltr">{pkg.sha256}</code>
+  </details>
+</div>
 <style>
-  h3 {font-size:1.15rem;}
+  h4 {font-size:1.1rem;font-weight:700;}
   .named-package {margin:0;}
   .package-description {margin:var(--sp-3) 0;}
   :global([dir="rtl"]) .named-package,
   :global([dir="rtl"]) .package-description {text-align:right;}
-  .download-meta {font-size:var(--text-sm);color:var(--ink-2);margin:var(--sp-3) 0;}
+  .download-meta {font-size:var(--text-sm);color:var(--ink-2);margin:var(--sp-3) 0;font-variant-numeric:tabular-nums;}
   details {margin-top:var(--sp-3);}
   summary {cursor:pointer;min-height:var(--target);padding:var(--sp-2) 0;text-decoration:underline;text-underline-offset:3px;}
   .download-checksum code {display:block;overflow-wrap:anywhere;margin:var(--sp-2) 0;}
@@ -67,4 +79,14 @@ const setupSentence = t('downloads.flatpakSetupSentence', {setup:'{setup}'}).spl
   .download-flatpak p {margin:var(--sp-3) 0 0;}
   .download-flatpak pre {white-space:pre-wrap;overflow-wrap:anywhere;margin:var(--sp-3) 0;}
   .btn {white-space:normal;text-align:center;}
+  .compact-package {display:grid;grid-template-columns:minmax(0, 1fr) fit-content(48%);align-items:start;column-gap:var(--sp-3);}
+  .compact-package h4 {margin:0;grid-column:1;grid-row:1;font-size:1rem;}
+  .compact-package .download-meta {grid-column:1;margin:var(--sp-1) 0 0;}
+  .compact-package > a {grid-column:2;grid-row:1 / 3;align-self:center;font-size:var(--text-sm);overflow-wrap:anywhere;}
+  .compact-package details {grid-column:1 / -1;margin:0;}
+  .compact-package summary {width:fit-content;font-size:var(--text-sm);}
+  @media(max-width:420px) {
+    .compact-package {display:block;}
+    .compact-package > a {margin-top:var(--sp-2);}
+  }
 </style>

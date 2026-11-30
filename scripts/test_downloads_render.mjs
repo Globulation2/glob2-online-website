@@ -25,9 +25,10 @@ try {
     const page = await browser.newPage({viewport: {width, height: 1000}, colorScheme, javaScriptEnabled: false});
     await page.goto('http://127.0.0.1:4323/downloads/');
     assert.equal(await page.locator(`a[href*="/releases/download/${manifest.tag}/"]`).count(), 12);
-    // Each store appears once in its platform card; the hero repeats it only as the hidden device recommendation.
+    // The native Mac version shares the existing Apple app record with iPhone and iPad.
     assert.equal(await page.locator('.download-platform a[href^="https://play.google.com/"]').count(), 1);
-    assert.equal(await page.locator('.download-platform a[href^="https://apps.apple.com/"]').count(), 1);
+    assert.equal(await page.locator('#macos a[href^="https://apps.apple.com/"]').count(), 1);
+    assert.equal(await page.locator('#ios a[href^="https://apps.apple.com/"]').count(), 1);
     assert.equal(await page.locator('[data-recommend="android"]').getAttribute('href'), await page.locator('#android a[href^="https://play.google.com/"]').getAttribute('href'));
     for (const summary of await page.locator('.direct-files > summary').all()) await summary.click();
     const flatpak = manifest.packages.find(pkg => pkg.format === 'flatpak');

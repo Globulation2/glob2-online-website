@@ -1,0 +1,19 @@
+Windows
+Windows and the Windows brand symbol are trademarks of the Microsoft group of companies.
+https://commons.wikimedia.org/wiki/File:Windows_logo_-_2021.svg
+https://cdn-dynmedia-1.microsoft.com/is/content/microsoftcorp/microsoft/mscle/documents/presentations/Windows_Trademark_Guidelines_2026.pdf
+
+Android
+The Android robot is reproduced or modified from work created and shared by Google and used according to terms described in the Creative Commons 3.0 Attribution License.
+https://developer.android.com/distribute/marketing-tools/brand-guidelines
+https://creativecommons.org/licenses/by/3.0/
+
+Linux
+Tux was originally made by Larry Ewing in the GIMP, re-illustrated in vector by Garrett LeSage using Inkscape, and refined by IFo Hancroft.
+https://github.com/garrett/Tux
+https://creativecommons.org/publicdomain/zero/1.0/
+
+App Store
+The App Store badge is provided by Apple for apps available on the App Store.
+App Store is a service mark of Apple Inc.
+https://developer.apple.com/app-store/marketing/guidelines/
