@@ -81,22 +81,18 @@ const chips = groups.flatMap(group => group.platforms.map(id => ({id, title: id 
             store={visibleStores.find(store => store.platform === 'linux')} />;
           if (id === 'ios') return <section id="ios" class="card download-platform" data-platform="ios" aria-labelledby="ios-heading">
             <h3 class="platform-heading" id="ios-heading"><DownloadIcon kind="ios" />iPhone &amp; iPad</h3>
-            {appStore ? <>
+            {appStore ? (
               <a class="app-store-badge" href={appStore.url} aria-label={t('downloads.appStore')}>
                 <img src="/images/platforms/app-store.svg" width="132" height="44" alt="" />
               </a>
-              <p class="platform-description">{t('downloads.iosDescription')}</p>
-            </> : <p class="download-unavailable">{t('downloads.iosUnavailable')}</p>}
+            ) : <p class="download-unavailable">{t('downloads.iosUnavailable')}</p>}
           </section>;
           const platform = platformById(id);
           const packages = packagesFor(platform);
           const stores = visibleStores.filter(store => store.platform === id);
           return <section id={id} class="card download-platform" data-platform={id} aria-labelledby={`${id}-heading`}>
             <h3 class="platform-heading" id={`${id}-heading`}><DownloadIcon kind={id} />{platform.title}</h3>
-            {id === 'macos' && appStore && <div class="download-actions" lang="en">
-              <a class="btn secondary" href={appStore.url} aria-describedby="macos-store-status">Mac App Store ↗</a>
-              <span id="macos-store-status" class="store-status">Native Mac release pending</span>
-            </div>}
+            {id === 'macos' && appStore && <a class="btn secondary" href={appStore.url}>Mac App Store ↗</a>}
             {platform.id === 'android' ? (googlePlay &&
               <a class="btn primary" href={googlePlay.url}>{t('downloads.googlePlay')} ↗</a>)
               : stores.length > 0 && <div class="download-actions">
@@ -183,7 +179,6 @@ const chips = groups.flatMap(group => group.platforms.map(id => ({id, title: id 
   .download-start-top {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:var(--sp-3) var(--sp-5);}
   .download-actions {display:flex;flex-wrap:wrap;gap:var(--sp-2);align-items:center;}
   .download-actions .btn {white-space:normal;text-align:center;}
-  .store-status {font-size:var(--text-sm);color:var(--ink-2);}
   .platform-chips {display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-2) var(--sp-4);}
   .platform-chips p {margin:0;font-weight:700;}
   .platform-chips ul {display:flex;flex-wrap:wrap;gap:var(--sp-2);list-style:none;margin:0;padding:0;}
@@ -216,7 +211,6 @@ const chips = groups.flatMap(group => group.platforms.map(id => ({id, title: id 
   .direct-label {display:grid;gap:.125rem;min-width:0;line-height:1.35;}
   .direct-label > span {font-size:var(--text-sm);font-weight:400;}
   .platform-description {margin:var(--sp-3) 0 0;color:var(--ink-2);}
-  #ios .platform-description {margin:0;}
   .app-store-badge, .app-store-badge img {display:block;width:132px;height:44px;}
   .android-testing {margin:0;}
   .download-packages {list-style:none;padding:0;margin:var(--sp-4) 0;}

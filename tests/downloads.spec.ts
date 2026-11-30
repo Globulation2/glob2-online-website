@@ -70,7 +70,6 @@ test('store releases lead each platform while browser and packages remain altern
   await expect(page.getByRole('link', {name: 'Download on the App Store', exact: true})).toHaveAttribute('href', appleListing);
   const macStore = page.getByRole('link', {name: 'Mac App Store ↗', exact: true});
   await expect(macStore).toHaveAttribute('href', appleListing);
-  await expect(macStore).toHaveAccessibleDescription('Native Mac release pending');
   await expect(page.locator('#macos .direct-files > summary')).toHaveClass(/primary/);
   await expect(page.locator('#windows a[href^="https://apps.microsoft.com/"] + a.btn.secondary[href="https://store.epicgames.com/p/globulation-2-fd481f"]')).toBeVisible();
   await expect(page.locator('#linux a.btn.secondary[href="https://snapcraft.io/globulation2"]')).toBeVisible();
