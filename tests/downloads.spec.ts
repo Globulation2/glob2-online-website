@@ -66,7 +66,12 @@ test('store releases lead each platform while browser and packages remain altern
   await expect(page.locator('.hero .actions .secondary')).toHaveAttribute('href','https://app.glob2.online/play/');
   await page.locator('.hero .actions .primary').click();
   await expect(page.locator('#windows a.btn.primary[href="https://apps.microsoft.com/detail/9PH4FCRMX19F"]')).toBeVisible();
-  await expect(page.getByRole('link', {name: 'Download on the App Store', exact: true})).toHaveAttribute('href', 'https://apps.apple.com/us/app/globulation-2/id6817603328');
+  const appleListing = 'https://apps.apple.com/us/app/globulation-2/id6817603328';
+  await expect(page.getByRole('link', {name: 'Download on the App Store', exact: true})).toHaveAttribute('href', appleListing);
+  const macStore = page.getByRole('link', {name: 'Mac App Store ↗', exact: true});
+  await expect(macStore).toHaveAttribute('href', appleListing);
+  await expect(macStore).toHaveAccessibleDescription('Native Mac release pending');
+  await expect(page.locator('#macos .direct-files > summary')).toHaveClass(/primary/);
   await expect(page.locator('#windows a[href^="https://apps.microsoft.com/"] + a.btn.secondary[href="https://store.epicgames.com/p/globulation-2-fd481f"]')).toBeVisible();
   await expect(page.locator('#linux a.btn.secondary[href="https://snapcraft.io/globulation2"]')).toBeVisible();
   await expect(page.getByRole('link', {name: /Download Flatpak/})).toHaveClass(/primary/);

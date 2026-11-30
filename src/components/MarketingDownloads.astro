@@ -93,6 +93,10 @@ const chips = groups.flatMap(group => group.platforms.map(id => ({id, title: id 
           const stores = visibleStores.filter(store => store.platform === id);
           return <section id={id} class="card download-platform" data-platform={id} aria-labelledby={`${id}-heading`}>
             <h3 class="platform-heading" id={`${id}-heading`}><DownloadIcon kind={id} />{platform.title}</h3>
+            {id === 'macos' && appStore && <div class="download-actions" lang="en">
+              <a class="btn secondary" href={appStore.url} aria-describedby="macos-store-status">Mac App Store ↗</a>
+              <span id="macos-store-status" class="store-status">Native Mac release pending</span>
+            </div>}
             {platform.id === 'android' ? (googlePlay &&
               <a class="btn primary" href={googlePlay.url}>{t('downloads.googlePlay')} ↗</a>)
               : stores.length > 0 && <div class="download-actions">
@@ -119,7 +123,6 @@ const chips = groups.flatMap(group => group.platforms.map(id => ({id, title: id 
                 <details class="download-help"><summary>{t('downloads.install',{platform:platform.title})}</summary><p>{installationParts(platform.help).map(part=>technicalLiterals.includes(part)?<code dir="ltr">{part}</code>:part)}</p></details>
               </details>;
             })() : <p class="download-unavailable">{t('downloads.unavailable',{platform:platform.title})}</p>}
-            {id === 'macos' && packages.length > 0 && <p class="mac-picking-note">{platform.description}</p>}
             {platform.id === 'android' && !googlePlay && <p class="android-testing" lang="en">
               <a class="text-link" href={androidTesting.signupUrl}>{english(androidTesting.shortLabel)} ↗</a>
             </p>}
@@ -180,6 +183,7 @@ const chips = groups.flatMap(group => group.platforms.map(id => ({id, title: id 
   .download-start-top {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:var(--sp-3) var(--sp-5);}
   .download-actions {display:flex;flex-wrap:wrap;gap:var(--sp-2);align-items:center;}
   .download-actions .btn {white-space:normal;text-align:center;}
+  .store-status {font-size:var(--text-sm);color:var(--ink-2);}
   .platform-chips {display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-2) var(--sp-4);}
   .platform-chips p {margin:0;font-weight:700;}
   .platform-chips ul {display:flex;flex-wrap:wrap;gap:var(--sp-2);list-style:none;margin:0;padding:0;}
@@ -212,9 +216,6 @@ const chips = groups.flatMap(group => group.platforms.map(id => ({id, title: id 
   .direct-label {display:grid;gap:.125rem;min-width:0;line-height:1.35;}
   .direct-label > span {font-size:var(--text-sm);font-weight:400;}
   .platform-description {margin:var(--sp-3) 0 0;color:var(--ink-2);}
-  .mac-picking-note {margin:0;color:var(--ink-2);}
-  .direct-files[open] + .mac-picking-note {display:none;}
-  @media(max-width:760px) {.mac-picking-note {display:none;}}
   #ios .platform-description {margin:0;}
   .app-store-badge, .app-store-badge img {display:block;width:132px;height:44px;}
   .android-testing {margin:0;}
