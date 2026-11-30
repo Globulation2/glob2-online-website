@@ -52,6 +52,9 @@ test('desktop and mobile downloads have branded assets and continuous link under
   const brandImages = page.locator('.download-platform img[src^="/images/platforms/"]');
   await expect(brandImages).toHaveCount(4);
   await expect.poll(() => brandImages.evaluateAll(images => images.every(image => image instanceof HTMLImageElement && image.complete && image.naturalWidth > 0))).toBe(true);
+  const iconBackgrounds = await page.locator('.download-platform .platform-mark').evaluateAll(icons =>
+    icons.map(icon => getComputedStyle(icon).backgroundColor));
+  expect(new Set(iconBackgrounds).size).toBe(1);
   for (const name of [/Read release notes/, /Report it with your platform and game version/]) {
     await expect(page.getByRole('link', {name})).toHaveCSS('text-decoration-skip-ink', 'none');
   }

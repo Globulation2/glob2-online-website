@@ -57,7 +57,7 @@ const chips = groups.flatMap(group => group.platforms.map(id => ({id, title: id 
       <div class="download-start-top">
         <div class="download-actions">
           {recommendations.map(item => <a class="btn primary big download-recommended" data-recommend={item.os} href={item.href} hidden>
-            {item.href.startsWith('#') ? (locale === 'en' ? `View ${item.title} downloads` : `${t('ui.downloads')} · ${item.title}`) : `${getItFor(item.title)} ↗`}
+            {item.href.startsWith('#') ? (locale === 'en' ? `View ${item.os === 'macos' ? 'Mac' : item.title} downloads` : `${t('ui.downloads')} · ${item.title}`) : `${getItFor(item.title)} ↗`}
           </a>)}
           <span class="download-browser"><a class="btn big" href={site.appUrl}>{downloads.browserLabel} ↗</a></span>
         </div>
