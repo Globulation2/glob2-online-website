@@ -1,0 +1,39 @@
+---
+const { kind, small = false } = Astro.props as {kind: string; small?: boolean};
+const platformLogos: Record<string, string> = {
+  windows: 'windows.svg',
+  linux: 'linux.png',
+  android: 'android.png',
+};
+const logo = platformLogos[kind];
+---
+{kind === 'download' ? (
+  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+    <path d="M12 3v12m-4-4 4 4 4-4M4 16v4h16v-4" />
+  </svg>
+) : (
+  <span class:list={['platform-mark', {small}]} data-kind={kind}>
+    {logo ? <img src={`/images/platforms/${logo}`} alt="" width="30" height="30" /> :
+      <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+        {kind === 'macos' ? <><rect x="2.5" y="4" width="19" height="13" rx="2" /><path d="M5.5 20h13M10 17v3m4-3v3" /></> :
+          <><rect x="3" y="4" width="13" height="15" rx="2" /><rect x="12" y="10" width="9" height="11" rx="2" fill="var(--mark-bg)" /><path d="M16 18h1" /></>}
+      </svg>}
+  </span>
+)}
+<style>
+  .platform-mark {
+    --mark-bg: #eef6ff;
+    display:grid;place-items:center;flex:none;width:3.25rem;height:3.25rem;
+    border-radius:var(--r-md);background:var(--mark-bg);
+  }
+  .platform-mark img, .platform-mark svg {display:block;width:1.875rem;height:1.875rem;object-fit:contain;}
+  .platform-mark[data-kind="windows"] img {width:1.5rem;height:1.5rem;}
+  .platform-mark[data-kind="android"] {--mark-bg:#e0f8ec;}
+  .platform-mark[data-kind="linux"] {--mark-bg:#fff0d2;}
+  .platform-mark[data-kind="macos"] {--mark-bg:#eae8ff;color:#5347b5;}
+  .platform-mark[data-kind="ios"] {--mark-bg:#f2e5fb;color:#873d9f;}
+  .platform-mark.small {width:1rem;height:1rem;background:none;color:inherit;}
+  .platform-mark.small img, .platform-mark.small svg {width:100%;height:100%;}
+  .platform-mark.small[data-kind="windows"] {background:var(--mark-bg);border-radius:2px;}
+  .platform-mark.small[data-kind="ios"] {--mark-bg:var(--surface);}
+</style>

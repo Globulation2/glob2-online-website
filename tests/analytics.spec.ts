@@ -49,6 +49,7 @@ test('opt-in sanitizes addresses, sends controlled click events and can be withd
   await page.evaluate(() => document.addEventListener('click', e => { if ((e.target as Element).closest('a[href]')) e.preventDefault(); }));
   await page.locator('#windows a.btn.primary').click();
   await page.locator('.download-browser a').click();
+  await page.locator('#macos .direct-files > summary').click();
   await page.locator('#macos .download-packages a').first().click();
   queue = await events();
   for (const name of ['store_click', 'play_click', 'download_click']) expect(queue.some((row: any[]) => row[1] === name)).toBe(true);

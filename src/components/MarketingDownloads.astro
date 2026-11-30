@@ -8,6 +8,7 @@ const english=(label:string)=>englishLabel(locale,label);
 import Base from '../layouts/Base.astro';
 import PageHeading from '../components/PageHeading.astro';
 import PackageDownload from './PackageDownload.astro';
+import DownloadIcon from './DownloadIcon.astro';
 import LinuxDownloads from './LinuxDownloads.astro';
 import { publishedReleaseMetadata, site } from '../data/site';
 import {storefronts} from '../data/storefronts';
@@ -32,11 +33,10 @@ const technicalLiterals = ['sudo snap install --dangerous ./PACKAGE.snap', 'INST
 const installationParts = (text: string) => text.split(/(sudo snap install --dangerous \.\/PACKAGE\.snap|INSTALL\.txt|glob2\.exe)/);
 const appStore = visibleStores.find(store => store.platform === 'ios');
 
-// Platform cards in audience order. Each card leads with its store, then its own release files.
-const cards = ['windows', 'macos', 'android'].map(id => {
-  const platform = platformById(id);
-  return {...platform, packages: packagesFor(platform), store: visibleStores.find(store => store.platform === id)};
-});
+const groups = [
+  {id: 'desktop', title: 'Desktop', platforms: ['windows', 'macos', 'linux']},
+  {id: 'mobile', title: 'Mobile', platforms: ['android', 'ios']},
+];
 const getItFor = (title: string) => locale === 'en' ? `Get it for ${title}` : `${t('ui.download')}: ${title}`;
 // The best first destination per detected device: a store listing when one exists, otherwise the platform card.
 const recommendations = [
@@ -46,75 +46,87 @@ const recommendations = [
   {os: 'android', title: 'Android', href: googlePlay?.url ?? '#android'},
   {os: 'ios', title: 'iPhone & iPad', href: appStore?.url ?? '#ios'},
 ];
-const chips = [
-  {id: 'windows', title: 'Windows'}, {id: 'macos', title: 'macOS'}, {id: 'linux', title: 'Linux'},
-  {id: 'android', title: 'Android'}, {id: 'ios', title: 'iPhone & iPad'},
-];
+const chips = groups.flatMap(group => group.platforms.map(id => ({id, title: id === 'ios' ? 'iPhone & iPad' : platformById(id).title})));
 ---
 <Base locale={locale} title={t('ui.downloads')} description={downloads.description}>
-  <div class="page-shell">
-    <PageHeading eyebrow={t('ui.downloads')} title={downloads.title} description={downloads.description} />
+  <div class="page-shell downloads-page">
+    <PageHeading title={locale === 'en' ? downloads.title.replace(/\.$/, '') : downloads.title} />
 
     <section class="card download-start" aria-labelledby="download-start-heading">
       <h2 id="download-start-heading" class="visually-hidden">{t('ui.downloads')}</h2>
-      <div class="download-start-actions">
-        {recommendations.map(item => <a class="btn primary big download-recommended" data-recommend={item.os} href={item.href} hidden>
-          {getItFor(item.title)}{item.href.startsWith('#') ? '' : ' ↗'}
-        </a>)}
-        <span class="download-browser"><a class="btn big" href={site.appUrl}>{downloads.browserLabel} ↗</a></span>
+      <div class="download-start-top">
+        <div class="download-actions">
+          {recommendations.map(item => <a class="btn primary big download-recommended" data-recommend={item.os} href={item.href} hidden>
+            {item.href.startsWith('#') ? (locale === 'en' ? `View ${item.title} downloads` : `${t('ui.downloads')} · ${item.title}`) : `${getItFor(item.title)} ↗`}
+          </a>)}
+          <span class="download-browser"><a class="btn big" href={site.appUrl}>{downloads.browserLabel} ↗</a></span>
+        </div>
+        <p class="release-line">
+          <span>{t('downloads.release',{version:manifest.version})}</span>
+          <a href={manifest.releaseNotesUrl}>{t('downloads.releaseNotes')} ↗</a>
+        </p>
       </div>
       <nav class="platform-chips" aria-labelledby="platform-chips-label">
         <p id="platform-chips-label" lang="en">{english('Choose your platform')}</p>
-        <ul>{chips.map(chip => <li><a href={`#${chip.id}`} data-chip={chip.id}>{chip.title}</a></li>)}</ul>
+        <ul>{chips.map(chip => <li><a href={`#${chip.id}`} data-chip={chip.id}><DownloadIcon kind={chip.id} small />{chip.title}</a></li>)}</ul>
       </nav>
-      <p class="release-line">
-        <span>{t('downloads.release',{version:manifest.version})}</span>
-        <a href={manifest.releaseNotesUrl}>{t('downloads.releaseNotes')} ↗</a>
-      </p>
-      <p class="release-line">
-        <span>{t('downloads.problem')} <a href={`${site.sourceUrl}/issues`}>{t('downloads.report')} ↗</a></span>
-      </p>
     </section>
 
-    <div class="platform-grid section-space">
-      {cards.map(platform => <section id={platform.id} class="card download-platform" data-platform={platform.id} aria-labelledby={`${platform.id}-heading`}>
-        <h2 id={`${platform.id}-heading`}>{platform.title}</h2>
-        {platform.id === 'android' ? (googlePlay
-          ? <><p>{platform.description}</p><a class="btn primary" href={googlePlay.url}>{t('downloads.googlePlay')} ↗</a></>
-          : <div class="android-testing" lang="en">
-              <h3>{androidTesting.title}</h3>
-              <p>{androidTesting.description}</p>
-              <a class="btn primary" href={androidTesting.signupUrl}>{androidTesting.label} ↗</a>
-            </div>)
-          : platform.store && <a class="btn primary" href={platform.store.url}>{platform.store.name} ↗</a>}
-        {platform.packages.length ? (() => {
-          const leadAction = Boolean(platform.store) || platform.id === 'android';
-          const files = <>
-            <p class="platform-description">{platform.id === 'android' && !googlePlay ? t('downloads.apk') : platform.description}</p>
-            <ul class="download-packages">
-              {platform.packages.map(pkg => <li>
-                <PackageDownload {locale} {pkg} version={manifest.version} platformTitle={platform.title} primary={!leadAction} />
-              </li>)}
-            </ul>
-            <details class="download-help"><summary>{t('downloads.install',{platform:platform.title})}</summary><p>{installationParts(platform.help).map(part=>technicalLiterals.includes(part)?<code dir="ltr">{part}</code>:part)}</p></details>
-          </>;
-          return leadAction
-            ? <details class="direct-files"><summary lang="en">{english('Or download directly')} · {[...new Set(platform.packages.map(pkg => t(`format.${pkg.format.replace('.', '_')}` as Parameters<typeof translate>[1])))].join(', ')}</summary>{files}</details>
-            : files;
-        })() : <p class="download-unavailable">{t('downloads.unavailable',{platform:platform.title})}</p>}
-      </section>)}
-      <section id="ios" class="card download-platform" data-platform="ios" aria-labelledby="ios-heading">
-        <h2 id="ios-heading">iPhone &amp; iPad</h2>
-        {appStore ? <>
-          <a class="btn primary" href={appStore.url}>{appStore.name} ↗</a>
-          <p class="platform-description">{t('downloads.iosDescription')}</p>
-        </> : <p class="download-unavailable">{t('downloads.iosUnavailable')}</p>}
-      </section>
-    </div>
-
-    <LinuxDownloads locale={locale} packages={packagesFor(linux)} version={manifest.version}
-      description={linux.description} installationHelp={linux.help}
-      store={visibleStores.find(store => store.platform === 'linux')} />
+    {groups.map(group => <section class="download-group section-space" aria-labelledby={`${group.id}-heading`}>
+      <h2 id={`${group.id}-heading`} lang="en">{group.title}</h2>
+      <div class="platform-grid">
+        {group.platforms.map(id => {
+          if (id === 'linux') return <LinuxDownloads locale={locale} packages={packagesFor(linux)} version={manifest.version}
+            description={linux.description} installationHelp={linux.help}
+            store={visibleStores.find(store => store.platform === 'linux')} />;
+          if (id === 'ios') return <section id="ios" class="card download-platform" data-platform="ios" aria-labelledby="ios-heading">
+            <h3 class="platform-heading" id="ios-heading"><DownloadIcon kind="ios" />iPhone &amp; iPad</h3>
+            {appStore ? <>
+              <a class="app-store-badge" href={appStore.url} aria-label={t('downloads.appStore')}>
+                <img src="/images/platforms/app-store.svg" width="132" height="44" alt="" />
+              </a>
+              <p class="platform-description">{t('downloads.iosDescription')}</p>
+            </> : <p class="download-unavailable">{t('downloads.iosUnavailable')}</p>}
+          </section>;
+          const platform = platformById(id);
+          const packages = packagesFor(platform);
+          const stores = visibleStores.filter(store => store.platform === id);
+          return <section id={id} class="card download-platform" data-platform={id} aria-labelledby={`${id}-heading`}>
+            <h3 class="platform-heading" id={`${id}-heading`}><DownloadIcon kind={id} />{platform.title}</h3>
+            {platform.id === 'android' ? (googlePlay &&
+              <a class="btn primary" href={googlePlay.url}>{t('downloads.googlePlay')} ↗</a>)
+              : stores.length > 0 && <div class="download-actions">
+                  {stores.map((store, index) => <a class:list={['btn', index === 0 ? 'primary' : 'secondary']} href={store.url}>{store.name} ↗</a>)}
+                </div>}
+            {packages.length ? (() => {
+              const hasStore = stores.length > 0 || (id === 'android' && !!googlePlay);
+              const formats = [...new Set(packages.map(pkg => t(`format.${pkg.format.replace('.', '_')}` as Parameters<typeof translate>[1])))];
+              const macArchitectures = id === 'macos' ? [...new Set(packages.map(pkg => pkg.architecture === 'arm64' ? 'Apple Silicon' : 'Intel'))] : [];
+              return <details class="direct-files">
+                <summary class:list={['btn', hasStore ? 'secondary' : 'primary']}>
+                  <span class="direct-icon"><DownloadIcon kind="download" /></span>
+                  <span class="direct-label">
+                    <strong>{locale === 'en' ? 'Direct downloads' : t('ui.downloads')}</strong>
+                    <span>{formats.join(', ')}{macArchitectures.length > 0 && ` · ${macArchitectures.join(', ')}`}</span>
+                  </span>
+                </summary>
+                <p class="platform-description">{platform.id === 'android' ? t('downloads.apk') : platform.description}</p>
+                <ul class="download-packages">
+                  {packages.map(pkg => <li>
+                    <PackageDownload {locale} {pkg} version={manifest.version} platformTitle={platform.title} compact />
+                  </li>)}
+                </ul>
+                <details class="download-help"><summary>{t('downloads.install',{platform:platform.title})}</summary><p>{installationParts(platform.help).map(part=>technicalLiterals.includes(part)?<code dir="ltr">{part}</code>:part)}</p></details>
+              </details>;
+            })() : <p class="download-unavailable">{t('downloads.unavailable',{platform:platform.title})}</p>}
+            {id === 'macos' && packages.length > 0 && <p class="mac-picking-note">{platform.description}</p>}
+            {platform.id === 'android' && !googlePlay && <p class="android-testing" lang="en">
+              <a class="text-link" href={androidTesting.signupUrl}>{english(androidTesting.shortLabel)} ↗</a>
+            </p>}
+          </section>;
+        })}
+      </div>
+    </section>)}
 
     <section class="download-footer section-space" aria-labelledby="source-heading">
       <div>
@@ -125,11 +137,13 @@ const chips = [
           <a class="text-link" href="https://github.com/Globulation2/glob2/releases">{t('downloads.checkReleases')} ↗</a>
         </p>
         {manifest && <ul class="download-packages">{manifest.sources.map(source => <li><a href={source.url}>{t('downloads.sourceArchive',{size:size(source.sizeBytes)})} ↗</a><details class="download-checksum"><summary>{t('downloads.sourceChecksum')}</summary><code dir="ltr">{source.sha256}</code></details></li>)}</ul>}
+        <a class="logo-credits" href="/licenses/download-platform-logos.txt" lang="en">{english('Platform logo credits')}</a>
       </div>
       <div>
         <h2>{downloads.helpTitle}</h2>
         <p>{downloads.helpDescription}</p>
         <a href="/learn/getting-started/">{english(t('downloads.guide'))} →</a>
+        <p class="release-line"><span>{t('downloads.problem')} <a href={`${site.sourceUrl}/issues`}>{t('downloads.report')} ↗</a></span></p>
         <h3 class="browser-note-heading">{downloads.browserTitle}</h3>
         <p class="browser-note">{downloads.browserDescription}</p>
       </div>
@@ -156,30 +170,57 @@ const chips = [
 </script>
 <style>
   .visually-hidden {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;}
-  .download-start {display:grid;gap:var(--sp-4);}
-  .download-start .release-line + .release-line {margin-top:calc(-1 * var(--sp-3));}
-  .download-start-actions {display:flex;flex-wrap:wrap;gap:var(--sp-3) var(--sp-4);align-items:center;}
-  .download-start-actions .btn {white-space:normal;text-align:center;}
+  .downloads-page :global(.page-heading) {margin-bottom:var(--sp-5);}
+  .downloads-page :global(.page-heading h1) {font-weight:750;line-height:1.08;text-wrap:balance;}
+  .downloads-page :global(.page-heading h1:lang(en)) {letter-spacing:-.035em;}
+  .downloads-page :global(a:not(.btn)), .downloads-page :global(summary) {
+    text-decoration-skip-ink:none;text-underline-offset:.23em;
+  }
+  .download-start {display:grid;gap:var(--sp-4);padding:clamp(1rem, 2.5vw, 1.5rem);}
+  .download-start-top {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:var(--sp-3) var(--sp-5);}
+  .download-actions {display:flex;flex-wrap:wrap;gap:var(--sp-2);align-items:center;}
+  .download-actions .btn {white-space:normal;text-align:center;}
   .platform-chips {display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-2) var(--sp-4);}
   .platform-chips p {margin:0;font-weight:700;}
   .platform-chips ul {display:flex;flex-wrap:wrap;gap:var(--sp-2);list-style:none;margin:0;padding:0;}
-  .platform-chips a {display:inline-flex;align-items:center;min-height:var(--target);padding:0 var(--sp-4);border:1px solid var(--line);border-radius:999px;text-decoration:none;color:var(--ink);}
-  .platform-chips a:hover {border-color:var(--grass-deep);}
-  .platform-chips a[aria-current] {border-color:var(--grass-deep);font-weight:700;}
-  .release-line {display:flex;flex-wrap:wrap;gap:var(--sp-1) var(--sp-4);margin:0;font-size:var(--text-sm);color:var(--ink-2);}
-  .platform-grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--sp-4);align-items:start;}
+  .platform-chips a {display:inline-flex;align-items:center;gap:var(--sp-2);min-height:var(--target);padding:0 var(--sp-3);border:1px solid var(--line);border-radius:999px;text-decoration:none;color:var(--ink);}
+  .platform-chips a:hover {border-color:var(--ink-2);}
+  .platform-chips a[aria-current] {border-color:var(--ink-2);font-weight:700;}
+  .release-line {display:flex;flex-wrap:wrap;gap:var(--sp-1) var(--sp-3);margin:0;font-size:var(--text-sm);color:var(--ink-2);font-variant-numeric:tabular-nums;}
+  .download-group > h2 {margin:0 0 var(--sp-3);font-size:clamp(1.3rem, 2.3vw, 1.65rem);font-weight:700;line-height:1.2;}
+  .platform-grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;gap:var(--sp-4);}
   @media(max-width:760px) {.platform-grid {grid-template-columns:1fr;}}
-  .download-platform {min-width:0;scroll-margin-top:var(--sp-6);}
-  .download-platform h2 {margin:0 0 var(--sp-4);}
-  .download-platform.is-detected {border-color:var(--grass-deep);box-shadow:0 0 0 1px var(--grass-deep);}
+  .download-platform {
+    min-width:0;scroll-margin-top:var(--sp-6);display:flex;flex-direction:column;align-items:flex-start;
+    gap:var(--sp-3);padding:clamp(1rem, 2.5vw, 1.5rem);
+    background:linear-gradient(145deg, color-mix(in srgb, var(--platform-color) 8%, var(--surface)), var(--surface) 66%);
+  }
+  #windows {--platform-color:#0078d4;}
+  #macos {--platform-color:#685ad3;}
+  #android {--platform-color:#34a853;}
+  #ios {--platform-color:#ab62cb;}
+  .platform-heading {display:flex;align-items:center;gap:var(--sp-3);margin:0;font-size:clamp(1.4rem, 2.5vw, 1.8rem);font-weight:750;line-height:1.2;letter-spacing:-.02em;}
+  .downloads-page :global(.download-platform.is-detected) {border-color:var(--ink-2);box-shadow:0 0 0 1px var(--ink-2);}
   .download-platform .btn {white-space:normal;text-align:center;}
-  .direct-files {margin-top:var(--sp-4);border-top:1px solid var(--line);padding-top:var(--sp-2);}
-  .direct-files > summary {font-weight:700;}
-  .platform-description {margin:var(--sp-2) 0 0;color:var(--ink-2);}
-  .android-testing h3 {margin:0 0 var(--sp-2);font-size:1.05rem;}
-  .android-testing p {margin:0 0 var(--sp-4);color:var(--ink-2);}
+  .direct-files {width:100%;}
+  .direct-files > summary.btn {display:flex;align-items:center;gap:var(--sp-3);padding:var(--sp-2) var(--sp-3);border-radius:var(--r-md);text-align:start;text-decoration:none;}
+  .direct-files > summary::-webkit-details-marker {display:none;}
+  .direct-files > summary::after {content:"";flex:none;margin-inline-start:auto;width:.45rem;height:.45rem;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg);}
+  .direct-files[open] > summary::after {transform:rotate(225deg);}
+  .direct-icon {display:grid;place-items:center;flex:none;}
+  .direct-icon :global(svg) {width:1.2rem;height:1.2rem;}
+  .direct-label {display:grid;gap:.125rem;min-width:0;line-height:1.35;}
+  .direct-label > span {font-size:var(--text-sm);font-weight:400;}
+  .platform-description {margin:var(--sp-3) 0 0;color:var(--ink-2);}
+  .mac-picking-note {margin:0;color:var(--ink-2);}
+  .direct-files[open] + .mac-picking-note {display:none;}
+  @media(max-width:760px) {.mac-picking-note {display:none;}}
+  #ios .platform-description {margin:0;}
+  .app-store-badge, .app-store-badge img {display:block;width:132px;height:44px;}
+  .android-testing {margin:0;}
   .download-packages {list-style:none;padding:0;margin:var(--sp-4) 0;}
-  .download-packages li + li {border-top:1px solid var(--line);padding-top:var(--sp-4);margin-top:var(--sp-4);}
+  .download-packages li + li {border-top:1px solid var(--line);padding-top:var(--sp-3);margin-top:var(--sp-1);}
+  .direct-files > .download-help {border-top:1px solid var(--line);}
   .download-checksum {margin-top:var(--sp-3);}
   summary {cursor:pointer;min-height:var(--target);padding:var(--sp-2) 0;text-decoration:underline;text-underline-offset:3px;}
   .download-checksum code {display:block;overflow-wrap:anywhere;margin:var(--sp-2) 0;}
@@ -189,7 +230,9 @@ const chips = [
   @media(max-width:760px) {.download-footer {grid-template-columns:1fr;}}
   .download-footer > div {min-width:0;}
   .download-footer h2 {margin-top:0;font-size:1.3rem;}
+  .download-footer .release-line {margin-top:var(--sp-3);}
   .source-links {display:flex;flex-wrap:wrap;gap:var(--sp-2) var(--sp-4);}
+  .logo-credits {font-size:var(--text-sm);}
   .browser-note-heading {margin:var(--sp-5) 0 var(--sp-2);font-size:1.05rem;}
   .browser-note {color:var(--ink-2);font-size:var(--text-sm);}
 </style>

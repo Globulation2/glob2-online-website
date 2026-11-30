@@ -42,14 +42,53 @@ test('platform choices work with JavaScript disabled and keyboard navigation', a
   await context.close();
 });
 
+test('desktop and mobile downloads have branded assets and continuous link underlines', async ({page}) => {
+  await page.goto('/downloads/');
+  const desktop = page.getByRole('region', {name: 'Desktop', exact: true});
+  const mobile = page.getByRole('region', {name: 'Mobile', exact: true});
+  for (const [group, platform] of [[desktop, 'Windows'], [desktop, 'macOS'], [desktop, 'Linux'], [mobile, 'Android'], [mobile, 'iPhone & iPad']] as const) {
+    await expect(group.getByRole('heading', {name: platform, level: 3})).toBeVisible();
+  }
+  const brandImages = page.locator('.download-platform img[src^="/images/platforms/"]');
+  await expect(brandImages).toHaveCount(4);
+  await expect.poll(() => brandImages.evaluateAll(images => images.every(image => image instanceof HTMLImageElement && image.complete && image.naturalWidth > 0))).toBe(true);
+  for (const name of [/Read release notes/, /Report it with your platform and game version/]) {
+    await expect(page.getByRole('link', {name})).toHaveCSS('text-decoration-skip-ink', 'none');
+  }
+});
+
 test('store releases lead each platform while browser and packages remain alternatives', async ({page}) => {
   await page.goto('/');
   await expect(page.locator('.hero .actions .primary')).toHaveAttribute('href','/downloads/');
   await expect(page.locator('.hero .actions .secondary')).toHaveAttribute('href','https://app.glob2.online/play/');
   await page.locator('.hero .actions .primary').click();
-  for (const [card, url] of [['#windows','https://apps.microsoft.com/detail/9PH4FCRMX19F'],['#ios','https://apps.apple.com/us/app/globulation-2/id6817603328'],['#linux','https://snapcraft.io/globulation2']]) await expect(page.locator(`${card} a.btn.primary[href="${url}"]`)).toBeVisible();
+  await expect(page.locator('#windows a.btn.primary[href="https://apps.microsoft.com/detail/9PH4FCRMX19F"]')).toBeVisible();
+  await expect(page.getByRole('link', {name: 'Download on the App Store', exact: true})).toHaveAttribute('href', 'https://apps.apple.com/us/app/globulation-2/id6817603328');
+  await expect(page.locator('#windows a[href^="https://apps.microsoft.com/"] + a.btn.secondary[href="https://store.epicgames.com/p/globulation-2-fd481f"]')).toBeVisible();
+  await expect(page.locator('#linux a.btn.secondary[href="https://snapcraft.io/globulation2"]')).toBeVisible();
+  await expect(page.getByRole('link', {name: /Download Flatpak/})).toHaveClass(/primary/);
+  await expect(page.locator('#android .direct-files > summary')).toHaveClass(/primary/);
   await expect(page.locator('#windows .direct-files')).not.toHaveAttribute('open','');
-  await expect(page.locator('a[href*="play.google.com"],a[href*="store.epicgames.com"]')).toHaveCount(0);
+  await expect(page.locator('a[href*="play.google.com"]')).toHaveCount(0);
+});
+
+test('opening a desktop disclosure keeps the neighboring control in place', async ({page}) => {
+  await page.setViewportSize({width: 1366, height: 900});
+  await page.goto('/downloads/');
+  const windows = page.locator('#windows .direct-files > summary');
+  const mac = page.locator('#macos .direct-files > summary');
+  const top = (locator: typeof windows) => locator.evaluate(element => element.getBoundingClientRect().top + scrollY);
+  const windowsTop = await top(windows);
+  const macTop = await top(mac);
+  await windows.click();
+  await expect(page.locator('#macos .direct-files')).not.toHaveAttribute('open', '');
+  expect(await top(mac)).toBeCloseTo(macTop);
+  await mac.click();
+  await expect(page.locator('#windows .direct-files')).toHaveAttribute('open', '');
+  expect(await top(windows)).toBeCloseTo(windowsTop);
+  await windows.click();
+  await expect(page.locator('#macos .direct-files')).toHaveAttribute('open', '');
+  expect(await top(mac)).toBeCloseTo(macTop);
 });
 
 test('Linux release files and distribution projects are distinct and visible', async ({page}) => {
@@ -61,6 +100,7 @@ test('Linux release files and distribution projects are distinct and visible', a
   const withdrawn = new Set<string>(downloadChannels.withdrawnPackages);
   const files = release.packages.filter(pkg => pkg.platform === 'linux' && !withdrawn.has(pkg.filename));
   for (const pkg of files) await expect(linux.locator(`a[href="${pkg.url}"]`)).toBeVisible();
+  await linux.getByText('Distribution repositories', {exact: true}).click();
   await expect(linux.getByRole('link', {name:'Track distribution packaging ↗'})).toHaveAttribute('href', 'https://github.com/Globulation2/glob2/issues/1311');
   const logos = linux.locator('.distro-list img');
   await expect(logos).toHaveCount(6);
