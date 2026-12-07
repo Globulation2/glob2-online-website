@@ -1,13 +1,16 @@
 // Import only qualified, immutable public game releases. Failures never replace the saved snapshot.
 import { readFile, writeFile, rename, unlink } from 'node:fs/promises';
-import { createHash } from 'node:crypto';
+import { createHash, createPublicKey, verify } from 'node:crypto';
 import { pathToFileURL } from 'node:url';
 import { manifestSchema, metadataSchema } from '../src/data/downloads-schema.ts';
 
 const api = 'https://api.github.com/repos/Globulation2/glob2';
 const headers = {Accept: 'application/vnd.github+json', ...(process.env.GITHUB_TOKEN ? {Authorization: `Bearer ${process.env.GITHUB_TOKEN}`} : {})};
-async function getJson(url, fetcher, authenticated = false) {
-  const response = await fetcher(url, {headers: authenticated ? headers : {Accept: 'application/json'}, signal: AbortSignal.timeout(30000)});
+// RFC 9964 specifies a 3309-byte ML-DSA-65 signature.
+const signatureSize = 3309;
+
+async function getBytes(url, fetcher, {authenticated = false, limit = 2_000_000} = {}) {
+  const response = await fetcher(url, {headers: authenticated ? headers : {Accept: '*/*'}, signal: AbortSignal.timeout(30000)});
   if (!response.ok) throw new Error(`Download metadata request failed: HTTP ${response.status}`);
   if (!response.body) throw new Error('Empty metadata response');
   const reader = response.body.getReader();
@@ -16,11 +19,15 @@ async function getJson(url, fetcher, authenticated = false) {
     for (;;) {
       const {done, value} = await reader.read(); if (done) break;
       size += value.length;
-      if (size > 2_000_000) {await reader.cancel(); throw new Error('Metadata response is too large');}
+      if (size > limit) {await reader.cancel(); throw new Error('Metadata response is too large');}
       chunks.push(value);
     }
   } finally {reader.releaseLock();}
-  return JSON.parse(Buffer.concat(chunks).toString('utf8'));
+  return Buffer.concat(chunks);
+}
+async function getJson(url, fetcher, authenticated = false) {
+  const bytes = await getBytes(url, fetcher, {authenticated});
+  return JSON.parse(bytes.toString('utf8'));
 }
 export async function tagCommit(tag, fetcher = fetch) {
   let ref = (await getJson(`${api}/git/ref/tags/${tag}`, fetcher, true)).object;
@@ -54,7 +61,23 @@ export async function verifyFiles(manifest, assets, fetcher = fetch) {
     }
   }
 }
-export async function discoverManifest(fetcher = fetch) {
+export async function signedReleaseBytes(url, name, assets, fetcher, publicKeyPem, limit) {
+  const signatures = assets.filter(asset => asset.name === name + '.sig');
+  if (signatures.length !== 1 || signatures[0].browser_download_url !== url + '.sig' ||
+      signatures[0].state !== 'uploaded' || signatures[0].size !== signatureSize) {
+    throw new Error('Missing or invalid release manifest signature asset');
+  }
+  if (!publicKeyPem) throw new Error('Configure RELEASE_MLDSA_PUBLIC_KEY to verify release manifests');
+  const key = createPublicKey(publicKeyPem);
+  if (key.asymmetricKeyType !== 'ml-dsa-65') throw new Error('Expected an ML-DSA-65 release public key');
+  const bytes = await getBytes(url, fetcher, {limit});
+  const signature = await getBytes(url + '.sig', fetcher, {limit: signatureSize});
+  if (signature.length !== signatureSize || !verify(null, bytes, key, signature)) {
+    throw new Error('Release manifest signature verification failed');
+  }
+  return bytes;
+}
+export async function discoverManifest(fetcher = fetch, publicKeyPem = process.env.RELEASE_MLDSA_PUBLIC_KEY) {
   const candidates = [];
   for (let page = 1; ; page++) {
     const releases = await getJson(`${api}/releases?per_page=100&page=${page}`, fetcher, true);
@@ -70,16 +93,17 @@ export async function discoverManifest(fetcher = fetch) {
     if (!manifests.length) continue; // Historic stable releases are not qualified download releases.
     const url = `https://github.com/Globulation2/glob2/releases/download/${release.tag_name}/downloads-manifest.json`;
     if (manifests.length !== 1 || manifests[0].browser_download_url !== url || manifests[0].size > 2_000_000) throw new Error('Invalid release manifest asset');
-    const manifest = manifestSchema.parse(await getJson(url, fetcher));
+    const bytes = await signedReleaseBytes(url, 'downloads-manifest.json', assets, fetcher, publicKeyPem, 2_000_000);
+    const manifest = manifestSchema.parse(JSON.parse(bytes.toString('utf8')));
     if (manifest.tag !== release.tag_name || manifest.sourceCommit !== await tagCommit(manifest.tag, fetcher)) throw new Error('Release source revision mismatch');
     await verifyFiles(manifest, assets, fetcher);
     return manifest;
   }
   return null;
 }
-export async function syncReleases({filename = 'src/data/release-metadata.json', fetcher = fetch, now = () => new Date().toISOString()} = {}) {
+export async function syncReleases({filename = 'src/data/release-metadata.json', fetcher = fetch, publicKeyPem, now = () => new Date().toISOString()} = {}) {
   const previous = metadataSchema.parse(JSON.parse(await readFile(filename, 'utf8')));
-  const manifest = await discoverManifest(fetcher);
+  const manifest = await discoverManifest(fetcher, publicKeyPem);
   if (!manifest || JSON.stringify(previous.manifest) === JSON.stringify(manifest)) return false;
   const temporary = `${filename}.${process.pid}.tmp`;
   try {
