@@ -6,7 +6,8 @@ const commit = z.string().regex(/^[a-f0-9]{40}$/);
 const filename = z.string().regex(/^[A-Za-z0-9][A-Za-z0-9._+-]*$/);
 const fileSchema = z.object({
   filename, sizeBytes: z.number().int().positive().max(Number.MAX_SAFE_INTEGER),
-  sha256: hash, url: z.url(),
+  // Reviewed snapshots may predate SHA-384. Live imports require and verify it.
+  sha256: hash, sha384: z.string().regex(/^[a-f0-9]{96}$/).optional(), url: z.url(),
 });
 export const packageSchema = fileSchema.extend({
   platform: z.enum(['windows', 'macos', 'linux', 'android']),
