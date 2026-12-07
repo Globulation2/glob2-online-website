@@ -8,7 +8,7 @@ import { manifestSchema, channelsSchema } from '../src/data/downloads-schema.ts'
 import { fixtureManifest } from '../tests/fixtures/download-manifest.mjs';
 import { discoverManifest, syncReleases, verifyFiles } from './sync-releases.mjs';
 
-const releaseKey = generateKeyPairSync('ml-dsa-65');
+const releaseKey = generateKeyPairSync('ml-dsa-87');
 const publicKeyPem = releaseKey.publicKey.export({format: 'pem', type: 'spki'});
 const assetFor = file => ({name: file.filename, size: file.sizeBytes, browser_download_url: file.url, state: 'uploaded', digest: `sha256:${file.sha256}`});
 function mockFetch(manifest = fixtureManifest(), {evidencePages = 0, digest = true, commit = manifest.sourceCommit} = {}) {
@@ -47,13 +47,23 @@ for (const [name, mutate] of Object.entries({
   'duplicate Android app query': m => m.qualification.stores.googlePlay.url += '&id=wrong.app',
   'unsafe filename': m => m.sources[0].filename = '../source.tar.gz',
 })) test(`rejects ${name}`, () => {const manifest = fixtureManifest(); mutate(manifest); assert.throws(() => manifestSchema.parse(manifest));});
-test('requires the independently configured ML-DSA-65 key', async () => {
+test('new imports require valid SHA-384 for every package and source while older snapshots still parse', async () => {
+  for (const entries of ['packages', 'sources']) {
+    const manifest = fixtureManifest();
+    delete manifest[entries][0].sha384;
+    assert.ok(manifestSchema.parse(manifest));
+    await assert.rejects(discoverManifest(mockFetch(manifest).fetcher, publicKeyPem), /Missing signed SHA-384/);
+    manifest[entries][0].sha384 = 'f'.repeat(96);
+    await assert.rejects(discoverManifest(mockFetch(manifest).fetcher, publicKeyPem), /checksum mismatch/);
+  }
+});
+test('requires the independently configured ML-DSA-87 key', async () => {
   const {fetcher} = mockFetch();
   await assert.rejects(discoverManifest(fetcher, ''), /Configure RELEASE_MLDSA_PUBLIC_KEY/);
-  const foreign = generateKeyPairSync('ml-dsa-65').publicKey.export({type: 'spki', format: 'pem'});
+  const foreign = generateKeyPairSync('ml-dsa-87').publicKey.export({type: 'spki', format: 'pem'});
   await assert.rejects(discoverManifest(fetcher, foreign), /signature verification failed/);
-  const classical = generateKeyPairSync('ed25519').publicKey.export({type: 'spki', format: 'pem'});
-  await assert.rejects(discoverManifest(fetcher, classical), /Expected an ML-DSA-65/);
+  const previousProfile = generateKeyPairSync('ml-dsa-65').publicKey.export({type: 'spki', format: 'pem'});
+  await assert.rejects(discoverManifest(fetcher, previousProfile), /Expected an ML-DSA-87/);
 });
 test('rejects changed bytes and missing, truncated or oversized signatures', async () => {
   const {fetcher} = mockFetch();
@@ -67,7 +77,7 @@ test('rejects changed bytes and missing, truncated or oversized signatures', asy
   const modified = async url => url.endsWith('downloads-manifest.json') ?
     new Response(JSON.stringify(fixtureManifest())) : fetcher(url);
   await assert.rejects(discoverManifest(modified, publicKeyPem), /signature verification failed/);
-  for (const length of [3308, 3310]) {
+  for (const length of [4626, 4628]) {
     const resized = async url => url.endsWith('.sig') ? new Response(new Uint8Array(length)) : fetcher(url);
     await assert.rejects(discoverManifest(resized, publicKeyPem), /signature verification failed|too large/);
   }
@@ -109,6 +119,8 @@ test('oversized metadata is bounded before parsing', async () => {
 });
 test('streamed package corruption is rejected', async () => {
   const manifest = fixtureManifest();
-  const assets = [...manifest.packages, ...manifest.sources].map(assetFor).map(asset => ({...asset,digest:null}));
-  await assert.rejects(verifyFiles(manifest, assets, async () => new Response('corrupted bytes')), /checksum mismatch|size mismatch/);
+  const assets = [...manifest.packages, ...manifest.sources].map(assetFor);
+  for (const content of ['corrupted bytes', 'short', 'a payload longer than the signed file']) {
+    await assert.rejects(verifyFiles(manifest, assets, async () => new Response(content)), /checksum mismatch|size mismatch/);
+  }
 });

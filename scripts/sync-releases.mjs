@@ -6,8 +6,8 @@ import { manifestSchema, metadataSchema } from '../src/data/downloads-schema.ts'
 
 const api = 'https://api.github.com/repos/Globulation2/glob2';
 const headers = {Accept: 'application/vnd.github+json', ...(process.env.GITHUB_TOKEN ? {Authorization: `Bearer ${process.env.GITHUB_TOKEN}`} : {})};
-// RFC 9964 specifies a 3309-byte ML-DSA-65 signature.
-const signatureSize = 3309;
+// RFC 9964 specifies a 4627-byte ML-DSA-87 signature.
+const signatureSize = 4627;
 
 async function getBytes(url, fetcher, {authenticated = false, limit = 2_000_000} = {}) {
   const response = await fetcher(url, {headers: authenticated ? headers : {Accept: '*/*'}, signal: AbortSignal.timeout(30000)});
@@ -44,20 +44,25 @@ export async function verifyFiles(manifest, assets, fetcher = fetch) {
     if (matches.length !== 1 || asset.browser_download_url !== file.url || asset.size !== file.sizeBytes || asset.state !== 'uploaded') {
       throw new Error(`Release asset inventory mismatch: ${file.filename}`);
     }
-    if (asset.digest) {
-      if (asset.digest !== `sha256:${file.sha256}`) throw new Error(`Release asset checksum mismatch: ${file.filename}`);
-    } else {
-      // Older assets lack GitHub's digest. Hash their bytes without buffering a game package.
-      const response = await fetcher(file.url, {signal: AbortSignal.timeout(120000)});
-      if (!response.ok || !response.body) throw new Error(`Cannot verify release asset: ${file.filename}`);
-      const hash = createHash('sha256');
-      let size = 0;
-      for await (const chunk of response.body) {
-        size += chunk.length;
-        if (size > file.sizeBytes) { await response.body.cancel?.().catch(() => {}); throw new Error(`Release asset size mismatch: ${file.filename}`); }
-        hash.update(chunk);
-      }
-      if (size !== file.sizeBytes || hash.digest('hex') !== file.sha256) throw new Error(`Release asset checksum mismatch: ${file.filename}`);
+    if (asset.digest && asset.digest !== `sha256:${file.sha256}`) {
+      throw new Error(`Release asset checksum mismatch: ${file.filename}`);
+    }
+    if (!/^[a-f0-9]{96}$/.test(file.sha384 ?? '')) {
+      throw new Error(`Missing signed SHA-384 digest: ${file.filename}`);
+    }
+    const response = await fetcher(file.url, {signal: AbortSignal.timeout(600_000)});
+    if (!response.ok || !response.body) throw new Error(`Cannot verify release asset: ${file.filename}`);
+    const sha256 = createHash('sha256');
+    const sha384 = createHash('sha384');
+    let size = 0;
+    for await (const chunk of response.body) {
+      size += chunk.length;
+      if (size > file.sizeBytes) throw new Error(`Release asset size mismatch: ${file.filename}`);
+      sha256.update(chunk);
+      sha384.update(chunk);
+    }
+    if (size !== file.sizeBytes || sha384.digest('hex') !== file.sha384 || sha256.digest('hex') !== file.sha256) {
+      throw new Error(`Release asset checksum mismatch: ${file.filename}`);
     }
   }
 }
@@ -69,7 +74,7 @@ export async function signedReleaseBytes(url, name, assets, fetcher, publicKeyPe
   }
   if (!publicKeyPem) throw new Error('Configure RELEASE_MLDSA_PUBLIC_KEY to verify release manifests');
   const key = createPublicKey(publicKeyPem);
-  if (key.asymmetricKeyType !== 'ml-dsa-65') throw new Error('Expected an ML-DSA-65 release public key');
+  if (key.asymmetricKeyType !== 'ml-dsa-87') throw new Error('Expected an ML-DSA-87 release public key');
   const bytes = await getBytes(url, fetcher, {limit});
   const signature = await getBytes(url + '.sig', fetcher, {limit: signatureSize});
   if (signature.length !== signatureSize || !verify(null, bytes, key, signature)) {
