@@ -5,7 +5,7 @@ import type { DownloadPackage } from '../data/downloads-schema';
 import PackageDownload from './PackageDownload.astro';
 import { archDownload } from '../data/linux-arch-download';
 import { tumbleweedDownload } from '../data/linux-rpm-downloads';
-import { linuxDebDownloads, linuxDebReleaseUrls, linuxDebVersion } from '../data/linux-deb-downloads';
+import { linuxDebDownloads, linuxDebReleaseUrl, linuxDebVersion } from '../data/linux-deb-downloads';
 
 interface Props {
   locale: Locale;
@@ -95,9 +95,7 @@ const installationParts = installationHelp.split(/(sudo snap install --dangerous
       </li>)}
     </ul>
     <p class="manual-package-links">
-      <a class="text-link" href={linuxDebReleaseUrls.arm64}>ARM64 release notes and source code ↗</a>
-      <a class="text-link" href={linuxDebReleaseUrls.debianAmd64}>Debian x86-64 release notes and source code ↗</a>
-      <a class="text-link" href={linuxDebReleaseUrls.ubuntuAmd64}>Ubuntu x86-64 release notes and source code ↗</a>
+      <a class="text-link" href={linuxDebReleaseUrl}>Release notes and source code ↗</a>
     </p>
   </section>
   <section id="tumbleweed-rpm" class="manual-packages" lang="en" dir="ltr" aria-labelledby="manual-rpm-heading">

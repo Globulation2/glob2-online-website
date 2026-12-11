@@ -1,5 +1,5 @@
 import {test, expect} from '@playwright/test';
-import {linuxDebDownloads, linuxDebReleaseUrls} from '../src/data/linux-deb-downloads';
+import {linuxDebDownloads, linuxDebReleaseUrl, linuxDebVersion} from '../src/data/linux-deb-downloads';
 import {archDownload} from '../src/data/linux-arch-download';
 import {tumbleweedDownload} from '../src/data/linux-rpm-downloads';
 import releaseMetadata from '../src/data/release-metadata.json' with {type: 'json'};
@@ -133,10 +133,8 @@ test('manual Debian and Ubuntu downloads pair each game package with its matchin
   await page.goto('/downloads/');
   await page.locator('#linux-distro-packages > summary').click();
   const manual = page.getByRole('region', {name:'Manual .deb installation'});
-  await expect(manual).toContainText('Globulation 2 0.11.7.0');
-  await expect(manual.getByRole('link', {name:/ARM64 release notes/})).toHaveAttribute('href', linuxDebReleaseUrls.arm64);
-  await expect(manual.getByRole('link', {name:/Debian x86-64 release notes/})).toHaveAttribute('href', linuxDebReleaseUrls.debianAmd64);
-  await expect(manual.getByRole('link', {name:/Ubuntu x86-64 release notes/})).toHaveAttribute('href', linuxDebReleaseUrls.ubuntuAmd64);
+  await expect(manual).toContainText(`Globulation 2 ${linuxDebVersion}`);
+  await expect(manual.getByRole('link', {name:/Release notes and source code/})).toHaveAttribute('href', linuxDebReleaseUrl);
   for (const {name, client, data} of linuxDebDownloads) {
     const card = manual.getByRole('listitem').filter({has:page.getByRole('heading', {name, exact:true})});
     await expect(card.getByRole('link', {name:`Download game .deb for ${name}`})).toHaveAttribute('href', client.url);
@@ -150,7 +148,7 @@ test('manual Tumbleweed download identifies the verified x86-64 RPM and source',
   await page.goto('/downloads/');
   await page.locator('#linux-distro-packages > summary').click();
   const manual = page.getByRole('region', {name:'Manual RPM installation'});
-  await expect(manual).toContainText('0.11.7.0 for openSUSE Tumbleweed on x86-64');
+  await expect(manual).toContainText(`${tumbleweedDownload.version} for openSUSE Tumbleweed on x86-64`);
   await expect(manual.getByRole('link', {name:/Download Tumbleweed RPM/})).toHaveAttribute('href', tumbleweedDownload.url);
   await expect(manual.getByRole('link', {name:/RPM release notes and source code/})).toHaveAttribute('href', tumbleweedDownload.releaseUrl);
   await manual.locator('summary').click();
