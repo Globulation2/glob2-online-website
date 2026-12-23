@@ -15,6 +15,9 @@ async function production(page: import('@playwright/test').Page) {
   return requests;
 }
 
+// A request still being proxied when a test ends would otherwise fail the whole run.
+test.afterEach(async ({ page }) => { await page.unrouteAll({ behavior: 'ignoreErrors' }); });
+
 test('no analytics before consent; rejection persists and footer reopens settings', async ({ page }) => {
   const requests = await production(page);
   await page.goto('https://glob2.online/');

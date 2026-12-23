@@ -116,7 +116,11 @@ test('image viewer supports inspection, keyboard navigation, focus and scroll re
   await page.goto(fruit);
   const origin = page.locator('article a.guide-image-link').first();
   await origin.scrollIntoViewIfNeeded();
-  const scroll = await page.evaluate(() => scrollY);
+  // Late layout can move the page after scrollIntoView, so record where it is when the click lands.
+  await page.evaluate(async () => {
+    await document.fonts.ready;
+    window.addEventListener('click', () => { document.documentElement.dataset.scrollAtClick = String(scrollY); }, { capture: true, once: true });
+  });
   const errors: string[] = [];
   page.on('console', message => { if (/Content Security Policy|Refused to/.test(message.text())) errors.push(message.text()); });
   await origin.click();
@@ -153,6 +157,8 @@ test('image viewer supports inspection, keyboard navigation, focus and scroll re
   await page.keyboard.press('Escape');
   await expect(viewer(page)).toBeHidden();
   await expect(origin).toBeFocused();
+  const scroll = Number(await page.locator('html').getAttribute('data-scroll-at-click'));
+  expect(scroll).toBeGreaterThan(0);
   expect(await page.evaluate(() => scrollY)).toBeCloseTo(scroll, 0);
   expect(errors).toEqual([]);
 });
