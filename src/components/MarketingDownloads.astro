@@ -93,13 +93,14 @@ const chips = groups.flatMap(group => group.platforms.map(id => ({id, title: id 
           return <section id={id} class="card download-platform" data-platform={id} aria-labelledby={`${id}-heading`}>
             <h3 class="platform-heading" id={`${id}-heading`}><DownloadIcon kind={id} />{platform.title}</h3>
             {id === 'macos' && appStore && <a class="btn secondary" href={appStore.url}>Mac App Store ↗</a>}
-            {platform.id === 'android' ? (googlePlay &&
-              <a class="btn primary" href={googlePlay.url}>{t('downloads.googlePlay')} ↗</a>)
+            {platform.id === 'android' ? (googlePlay
+              ? <a class="btn primary" href={googlePlay.url}>{t('downloads.googlePlay')} ↗</a>
+              : <a class="btn primary android-testing" lang="en" href={androidTesting.guidePath}>{english(androidTesting.shortLabel)} →</a>)
               : stores.length > 0 && <div class="download-actions">
                   {stores.map((store, index) => <a class:list={['btn', index === 0 ? 'primary' : 'secondary']} href={store.url}>{store.name} ↗</a>)}
                 </div>}
             {packages.length ? (() => {
-              const hasStore = stores.length > 0 || (id === 'android' && !!googlePlay);
+              const hasStore = stores.length > 0 || id === 'android';
               const formats = [...new Set(packages.map(pkg => t(`format.${pkg.format.replace('.', '_')}` as Parameters<typeof translate>[1])))];
               const macArchitectures = id === 'macos' ? [...new Set(packages.map(pkg => pkg.architecture === 'arm64' ? 'Apple Silicon' : 'Intel'))] : [];
               return <details class="direct-files">
@@ -119,9 +120,6 @@ const chips = groups.flatMap(group => group.platforms.map(id => ({id, title: id 
                 <details class="download-help"><summary>{t('downloads.install',{platform:platform.title})}</summary><p>{installationParts(platform.help).map(part=>technicalLiterals.includes(part)?<code dir="ltr">{part}</code>:part)}</p></details>
               </details>;
             })() : <p class="download-unavailable">{t('downloads.unavailable',{platform:platform.title})}</p>}
-            {platform.id === 'android' && !googlePlay && <p class="android-testing" lang="en">
-              <a class="text-link" href={androidTesting.guidePath}>{english(androidTesting.shortLabel)} →</a>
-            </p>}
           </section>;
         })}
       </div>
@@ -212,7 +210,6 @@ const chips = groups.flatMap(group => group.platforms.map(id => ({id, title: id 
   .direct-label > span {font-size:var(--text-sm);font-weight:400;}
   .platform-description {margin:var(--sp-3) 0 0;color:var(--ink-2);}
   .app-store-badge, .app-store-badge img {display:block;width:132px;height:44px;}
-  .android-testing {margin:0;}
   .download-packages {list-style:none;padding:0;margin:var(--sp-4) 0;}
   .download-packages li + li {border-top:1px solid var(--line);padding-top:var(--sp-3);margin-top:var(--sp-1);}
   .direct-files > .download-help {border-top:1px solid var(--line);}
