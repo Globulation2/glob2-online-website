@@ -1,10 +1,15 @@
 // Recruitment for the Google Play closed test. Google requires at least 12 testers opted in for
 // 14 continuous days before production access, so this call to action stays until Play is public.
-// The form only collects interest; testers are admitted to the closed test manually.
+// Joining is self-serve: membership of the Google Group is what makes an account eligible for the
+// closed test, so nobody has to send us an email address or wait to be added by hand.
 export const androidTesting = {
-  signupUrl: 'https://forms.gle/EK7fjtPZAryyHwhn6',
+  guidePath: '/android-testing/',
+  groupUrl: 'https://groups.google.com/g/glob2-android-testers',
+  optInUrl: 'https://play.google.com/apps/testing/org.globulation2.glob2',
+  storeUrl: 'https://play.google.com/store/apps/details?id=org.globulation2.glob2',
+  feedbackUrl: 'https://github.com/Globulation2/glob2/issues',
   title: 'Android players: help us launch on Google Play',
-  description: 'Globulation 2 needs Android testers before it can be released on Google Play. Sign up with the Google account you use in Play, and we’ll add you to the closed test and email you the joining steps. Testers stay opted in for at least 14 days and tell us what works and what breaks.',
-  label: 'Sign up to test on Android',
-  shortLabel: 'Prefer Google Play? Join the Android closed test',
+  description: 'Globulation 2 needs 12 Android testers before Google will let us release it on Google Play. Joining takes about two minutes and three taps, and you get the game from Google Play straight away. Testers stay joined for at least 14 days and tell us what works and what breaks.',
+  label: 'Join the Android test',
+  shortLabel: 'Prefer Google Play? Join the Android test in 3 steps',
 } as const;

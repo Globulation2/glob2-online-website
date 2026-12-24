@@ -1,0 +1,83 @@
+---
+import Base from '../layouts/Base.astro';
+import PageHeading from '../components/PageHeading.astro';
+import {androidTesting} from '../data/android-testing';
+import {site} from '../data/site';
+---
+<Base title="Join the Android test" description="Three steps to get Globulation 2 from Google Play as a tester: join the testers group, become a tester, install the game.">
+<div class="page-shell android-guide">
+  <PageHeading eyebrow="Android" title="Join the Android test in 3 steps." description="Google will only let us release Globulation 2 on Google Play after 12 people have tested it for 14 days. You can be one of them. It takes about two minutes, it is free, and you do not need to email anyone."/>
+  <div class="prose">
+    <p class="guide-before"><strong>Before you start:</strong> do all three steps on your Android phone or tablet, using the same Google account your phone uses for Google Play. If you only have one Google account on your phone, you are already set.</p>
+
+    <ol class="guide-steps">
+      <li id="step-1">
+        <h2><span class="step-number" aria-hidden="true">1</span> Join the testers group</h2>
+        <p>Google Play only shows the test to people who are in our testers group. The group is just a guest list: it sends you no emails, and other people cannot see your name or address.</p>
+        <p><a class="btn primary" href={androidTesting.groupUrl} target="_blank" rel="noopener">Open the testers group <span aria-hidden="true">↗</span></a></p>
+        <ol class="guide-taps">
+          <li>If Google asks you to sign in, sign in with the Google account you use on your phone.</li>
+          <li>Tap the blue <strong>Join group</strong> button near the top of the page.</li>
+          <li>A small window opens. Leave everything as it is and tap <strong>Join group</strong> again.</li>
+        </ol>
+        <p class="guide-done">You are done with this step when the button changes to say you are a member.</p>
+      </li>
+
+      <li id="step-2">
+        <h2><span class="step-number" aria-hidden="true">2</span> Become a tester</h2>
+        <p>Now tell Google Play that you want the test version.</p>
+        <p><a class="btn primary" href={androidTesting.optInUrl} target="_blank" rel="noopener">Open the Google Play test page <span aria-hidden="true">↗</span></a></p>
+        <ol class="guide-taps">
+          <li>You will see a short invitation from “Bradley A Arsenault” for “Globulation 2 - Offline RTS”.</li>
+          <li>Tap the blue <strong>Become a tester</strong> button.</li>
+        </ol>
+        <p class="guide-done">You are done with this step when the page says <strong>“You are now a tester”</strong>.</p>
+      </li>
+
+      <li id="step-3">
+        <h2><span class="step-number" aria-hidden="true">3</span> Install the game</h2>
+        <p>Install it from Google Play like any other game.</p>
+        <p><a class="btn primary" href={androidTesting.storeUrl} target="_blank" rel="noopener">Open Globulation 2 on Google Play <span aria-hidden="true">↗</span></a></p>
+        <ol class="guide-taps">
+          <li>Tap <strong>Install</strong>.</li>
+          <li>Open the game and play the tutorial or start a game.</li>
+        </ol>
+        <p class="guide-done">That is it. You are a tester.</p>
+      </li>
+    </ol>
+
+    <h2 id="after">After you have joined</h2>
+    <ul>
+      <li><strong>Please stay joined for at least 14 days.</strong> Google counts the days in a row, so leaving the test or the group early resets your count. You can keep the game afterwards.</li>
+      <li>Play whenever you like. There is no minimum.</li>
+      <li>If something breaks or confuses you, tell us on <a href={site.discordUrl}>Discord</a> or <a href={androidTesting.feedbackUrl}>report it on GitHub</a>. Honest complaints are the most useful thing you can send.</li>
+      <li>Nobody is asking for a rating or a review.</li>
+    </ul>
+
+    <h2 id="help">If something goes wrong</h2>
+    <dl class="guide-help">
+      <dt>Step 2 says the app is not available, or shows an error page</dt>
+      <dd>Google Play is looking at a different Google account from the one that joined the group. Tap your picture in the top right corner of the page, switch to the account you used in step 1, and open the step 2 link again. If you joined the group only a minute ago, wait a few minutes and try again.</dd>
+      <dt>Step 3 says “item not found” or the game does not appear</dt>
+      <dd>Finish step 2 first, then wait a few minutes: Google can take a little while to notice a new tester. In the Google Play app, tap your picture in the top right and check that it is the same account you used in steps 1 and 2.</dd>
+      <dt>I already installed the APK from this website</dt>
+      <dd>Google Play cannot update a copy installed from an APK. Uninstall that copy first (export your saves if you want to keep them), then do step 3.</dd>
+      <dt>I use an iPhone or iPad</dt>
+      <dd>This test is for Android only. See the <a href="/downloads/">downloads page</a> for iPhone and iPad.</dd>
+      <dt>I am stuck</dt>
+      <dd>Ask in our <a href={site.discordUrl}>Discord</a> and tell us which step you are on and what the screen says. Please do not post your email address there.</dd>
+    </dl>
+  </div>
+</div>
+</Base>
+<style>
+  .guide-before { padding: var(--sp-4); background: var(--surface-2); border-radius: var(--r-md); }
+  .guide-steps { list-style: none; padding: 0; margin: var(--sp-6) 0 0; }
+  .guide-steps > li { margin: 0 0 var(--sp-5); padding: var(--sp-5); background: var(--surface); border: 2px solid var(--line); border-radius: var(--r-lg); }
+  .guide-steps h2 { display: flex; align-items: center; gap: var(--sp-3); margin: 0 0 var(--sp-3); font-size: var(--text-xl); }
+  .step-number { flex: none; display: inline-grid; place-items: center; width: 2.4rem; height: 2.4rem; border-radius: 50%; background: var(--grass-deep); color: #fff; font-size: 1.3rem; }
+  .guide-taps { margin: var(--sp-4) 0; padding-left: 1.4rem; }
+  .guide-done { margin: 0; color: var(--ink-2); }
+  .guide-help dt { font-weight: 700; margin-top: var(--sp-4); }
+  .guide-help dd { margin: var(--sp-1) 0 0; }
+</style>

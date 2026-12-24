@@ -120,7 +120,7 @@ const chips = groups.flatMap(group => group.platforms.map(id => ({id, title: id 
               </details>;
             })() : <p class="download-unavailable">{t('downloads.unavailable',{platform:platform.title})}</p>}
             {platform.id === 'android' && !googlePlay && <p class="android-testing" lang="en">
-              <a class="text-link" href={androidTesting.signupUrl}>{english(androidTesting.shortLabel)} ↗</a>
+              <a class="text-link" href={androidTesting.guidePath}>{english(androidTesting.shortLabel)} →</a>
             </p>}
           </section>;
         })}
