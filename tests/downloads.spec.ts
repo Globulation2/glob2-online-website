@@ -74,7 +74,8 @@ test('store releases lead each platform while browser and packages remain altern
   await expect(page.locator('#windows a[href^="https://apps.microsoft.com/"] + a.btn.secondary[href="https://store.epicgames.com/p/globulation-2-fd481f"]')).toBeVisible();
   await expect(page.locator('#linux a.btn.secondary[href="https://snapcraft.io/globulation2"]')).toBeVisible();
   await expect(page.getByRole('link', {name: /Download Flatpak/})).toHaveClass(/primary/);
-  await expect(page.locator('#android .direct-files > summary')).toHaveClass(/primary/);
+  await expect(page.locator('#android .direct-files > summary')).toHaveClass(/secondary/);
+  await expect(page.locator('#android .platform-heading + a.btn.primary')).toHaveAttribute('href', '/android-testing/');
   await expect(page.locator('#windows .direct-files')).not.toHaveAttribute('open','');
   await expect(page.locator('a[href*="play.google.com"]')).toHaveCount(0);
 });
@@ -125,7 +126,7 @@ test('Android closed-test recruitment links to the self-serve walkthrough from h
   await page.goto('/');
   await expect(page.locator(`section.android-testing a[href="${guide}"]`)).toBeVisible();
   await page.goto('/downloads/');
-  await expect(page.locator(`#android .android-testing a[href="${guide}"]`)).toBeVisible();
+  await expect(page.locator(`#android a.btn.android-testing[href="${guide}"]`)).toBeVisible();
   await expect(page.locator(`main a[href="${guide}"]`)).toHaveCount(1);
 });
 

@@ -11,5 +11,5 @@ export const androidTesting = {
   title: 'Android players: help us launch on Google Play',
   description: 'Globulation 2 needs 12 Android testers before Google will let us release it on Google Play. Joining takes about two minutes and three taps, and you get the game from Google Play straight away. Testers stay joined for at least 14 days and tell us what works and what breaks.',
   label: 'Join the Android test',
-  shortLabel: 'Prefer Google Play? Join the Android test in 3 steps',
+  shortLabel: 'Get it on Google Play: join the test in 3 steps',
 } as const;
