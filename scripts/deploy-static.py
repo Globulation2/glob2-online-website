@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Deploy an already verified Astro dist to a Firebase channel. No secret files."""
 import argparse, gzip, hashlib, json, pathlib, subprocess, urllib.request, urllib.error, urllib.parse, re
-PROJECT='bradley-personal-20261027'
-SITE='glob2-website-personal-20261027'
+PROJECT='globulation2'
+SITE='globulation2'
 BASE='https://firebasehosting.googleapis.com/v1beta1/'
 class NoRedirect(urllib.request.HTTPRedirectHandler):
     def redirect_request(self, *args, **kwargs):
