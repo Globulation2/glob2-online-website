@@ -2,6 +2,7 @@ title: Glob2 website publisher
 description: Update existing Firebase Hosting releases without creating or deleting sites or touching game infrastructure.
 stage: GA
 includedPermissions:
+- firebase.clients.get
 - firebase.projects.get
 - resourcemanager.projects.get
 - serviceusage.services.use
