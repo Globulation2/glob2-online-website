@@ -120,13 +120,24 @@ test('Linux release files and distribution projects are distinct and visible', a
   }
 });
 
-test('Android closed-test recruitment links to the signup form from home and downloads', async ({page}) => {
-  const form = 'https://forms.gle/EK7fjtPZAryyHwhn6';
+test('Android closed-test recruitment links to the self-serve walkthrough from home and downloads', async ({page}) => {
+  const guide = '/android-testing/';
   await page.goto('/');
-  await expect(page.locator(`section.android-testing a[href="${form}"]`)).toBeVisible();
+  await expect(page.locator(`section.android-testing a[href="${guide}"]`)).toBeVisible();
   await page.goto('/downloads/');
-  await expect(page.locator(`#android .android-testing a[href="${form}"]`)).toBeVisible();
-  await expect(page.locator(`main a[href="${form}"]`)).toHaveCount(1);
+  await expect(page.locator(`#android .android-testing a[href="${guide}"]`)).toBeVisible();
+  await expect(page.locator(`main a[href="${guide}"]`)).toHaveCount(1);
+});
+
+test('Android walkthrough gives the three join steps in order with their links', async ({page}) => {
+  await page.goto('/android-testing/');
+  await expect(page.getByRole('heading', {level: 1})).toContainText('3 steps');
+  const steps = page.locator('.guide-steps > li');
+  await expect(steps).toHaveCount(3);
+  await expect(steps.nth(0).locator('a.btn')).toHaveAttribute('href', 'https://groups.google.com/g/glob2-android-testers');
+  await expect(steps.nth(1).locator('a.btn')).toHaveAttribute('href', 'https://play.google.com/apps/testing/org.globulation2.glob2');
+  await expect(steps.nth(2).locator('a.btn')).toHaveAttribute('href', 'https://play.google.com/store/apps/details?id=org.globulation2.glob2');
+  await expect(page.locator('main a[href*="forms.gle"]')).toHaveCount(0);
 });
 
 test('manual Debian and Ubuntu downloads pair each game package with its matching data', async ({page}) => {
