@@ -1,11 +1,11 @@
-// The signed OBS build 9.2 (revision 6), independently tested on Tumbleweed.
-const filename = 'globulation2-0.11.9.6-9.2.x86_64.rpm';
-const tag = 'linux-opensuse-v0.11.9.6';
+// The signed OBS build 10.1 (revision 7), independently tested on Tumbleweed.
+const filename = 'globulation2-0.11.10.0-10.1.x86_64.rpm';
+const tag = 'linux-opensuse-v0.11.10.0';
 
 export const tumbleweedDownload = {
   filename,
-  version: '0.11.9.6',
+  version: '0.11.10.0',
   url: `https://storage.googleapis.com/glob2-website-public/downloads/${tag}/${filename}`,
   releaseUrl: `https://github.com/Globulation2/glob2/releases/tag/${tag}`,
-  sha256: '8059cfd87e779b7076c4ddc68ae70cbcf596ed6994f48fc59b7c70a2a05fa1a0',
+  sha256: '38694585f5e47e5904a2bd2afef3e437603b979876646daee913724fc1780b6a',
 };
